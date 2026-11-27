@@ -93,7 +93,11 @@ function text(results) {
 }
 $('go').onclick = async () => {
   $('go').disabled = true; const results = [];
-  for (const r of RUNS) { if (!$(r.id).checked) continue; results.push({ name: r.name, r: await runOne(r) }); }
+  for (const r of RUNS) {
+    if (!$(r.id).checked) continue;
+    if (results.length) { $('frame').src = 'about:blank'; $('status').textContent = '下一段前稍候 3 秒…'; await new Promise((ok) => setTimeout(ok, 3000)); }   // the GPU lets go of the run before
+    results.push({ name: r.name, r: await runOne(r) });
+  }
   $('frame').style.display = 'none'; $('frame').src = 'about:blank'; $('status').style.display = 'none';
   const intel = results.some((x) => /intel/i.test(x.r.gpu || ''));
   const t = text(results);
