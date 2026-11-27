@@ -1,0 +1,41 @@
+{
+ "frame": {
+  "origin": {
+   "lat": 32.8063,
+   "lon": 130.7058
+  },
+  "kx": 93656.88391273562,
+  "kz": 110901.01609947086,
+  "axes": "x east, z south, y = elevation T.P. (m)"
+ },
+ "grid": {
+  "x0": -450,
+  "z0": -420,
+  "nx": 901,
+  "nz": 901,
+  "cell": 1
+ },
+ "bounds": {
+  "south": 32.80197181603125,
+  "west": 130.70099522771633,
+  "north": 32.81008716097266,
+  "east": 130.7106047722837
+ },
+ "encoding": {
+  "heights": "uint16 little-endian, (h + 10) × 100 (cm), row-major z then x",
+  "flags": "uint8 after the heights: bit0 water (OSM), bits1–2 DEM source (1 DEM1A, 2 DEM5A, 3 DEM10B, 0 filled)"
+ },
+ "offsetM": -10,
+ "scale": 0.01,
+ "minM": 5.55,
+ "maxM": 54.78,
+ "sources": {
+  "dem1a": 783771,
+  "dem5a": 2308,
+  "dem10b": 25722,
+  "filled": 0,
+  "waterCells": 25193
+ },
+ "note": "現況地形（國土地理院 DEM1A 航空雷射，建物已去除）。不是 1608 年的復原。",
+ "generated": "2026-11-21T16:10:08.030Z"
+}
