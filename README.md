@@ -3,7 +3,7 @@
 用瀏覽器開啟就能玩，不用安裝，也不用帳號。
 
 - 網址：https://aa61431.github.io/kumamoto-castle-demo/
-- 版本：`1afa4f6 2026-11-27 09:52Z`（同樣記在 `version.json`）
+- 版本：`fa9f61f 2026-11-27 10:02Z`（同樣記在 `version.json`）
 
 ## 需要什麼
 
