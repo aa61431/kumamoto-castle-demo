@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>熊本城｜效能測試（修改前／修改後）</title>
+<!-- KC-PERF-01: one click on the player's own machine. The same fixed route (src/perf.ts) runs in the page itself, three
+     times, each in a full-window frame: the version before the fixes (before/), the fixed version at 高畫質 (the same look
+     as before), and the fixed version on 自動 (as a friend gets it). Then a table and the result to copy. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #10161e; color: #e8edf3; font: 15px/1.6 system-ui, "Microsoft JhengHei", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  .box { background: #18212c; border: 1px solid #2c3a4a; border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+  button { font: inherit; font-weight: 700; padding: 8px 18px; border-radius: 6px; border: 1px solid #b08a3a; background: #3a2d14; color: #f3e2b5; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  label { margin-right: 16px; white-space: nowrap; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; }
+  th, td { border: 1px solid #2c3a4a; padding: 4px 6px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { background: #1f2a36; }
+  .bad { color: #ff8f7a; font-weight: 700; } .good { color: #8fe0a0; }
+  .warn { background: #3a1f14; border-color: #b0563a; }
+  #frame { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; display: none; z-index: 10; background: #0f151d; }
+  #status { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 11; display: none; background: rgba(0,0,0,.7); padding: 6px 14px; border-radius: 6px; font-size: 13px; }
+  pre { white-space: pre-wrap; font: 12px/1.45 Consolas, monospace; max-height: 260px; overflow: auto; }
+  small { color: #9fb0c2; }
+</style>
+</head>
+<body>
+<main>
+  <h1>熊本城《時空逃亡》效能測試</h1>
+  <div class="box">
+    <b>怎麼測</b>
+    <ol>
+      <li>用 Chrome 或 Edge 開這一頁。筆電請插電。</li>
+      <li>按 <b>F11</b> 全螢幕（或把視窗放到最大）。</li>
+      <li>按「開始」。約 5 分鐘內會自動跑三次同一段路線：
+        <ul><li>從 G 出生、轉向櫻花、走、衝刺；</li><li>按 B 開局；</li><li>武士在鏡頭外；武士追近，邊跑邊快速回頭；</li><li>同一段把武士藏起來；</li><li>五鬼同場。</li></ul>
+        測試期間請不要動滑鼠和鍵盤。</li>
+      <li>跑完後按「複製結果」，貼回對話。</li>
+    </ol>
+    <label><input type="checkbox" id="c0" checked> 修改前</label>
+    <label><input type="checkbox" id="c1" checked> 修改後・高畫質</label>
+    <label><input type="checkbox" id="c2" checked> 修改後・自動</label>
+    <p><button id="go">開始</button> <small>第一次跑最準：瀏覽器之後會記住部分著色器，修改前版本的卡頓會變少。</small></p>
+  </div>
+  <div id="out"></div>
+</main>
+<iframe id="frame" title="測試中"></iframe>
+<div id="status"></div>
+<script>
+const RUNS = [
+  { id: 'c0', name: '修改前', url: 'before/?perfroute=1&embed=1' },
+  { id: 'c1', name: '修改後・高畫質', url: './?perfroute=1&embed=1&quality=high' },
+  { id: 'c2', name: '修改後・自動', url: './?perfroute=1&embed=1&qfresh=1' },
+];
+const PH = { A0: '自由探索（剛載入）', A: '自由探索', Bpress: '按 B', count: '鬼數到 8', B: '武士在鏡頭外', C: '武士追近＋回頭', D: '同上・藏起武士', E: '五鬼同場', A2: '回自由探索' };
+const $ = (id) => document.getElementById(id);
+function runOne(r) {
+  return new Promise((resolve) => {
+    const f = $('frame'), st = $('status'); let done = false;
+    const onMsg = (e) => { if (e.data && e.data.kcPerf && !done) { done = true; removeEventListener('message', onMsg); resolve(e.data.kcPerf); } };
+    addEventListener('message', onMsg);
+    f.style.display = 'block'; st.style.display = 'block'; st.textContent = `測試中：${r.name}（請不要動滑鼠鍵盤）`;
+    f.src = r.url + '&t=' + Date.now();
+    setTimeout(() => { if (!done) { done = true; removeEventListener('message', onMsg); resolve({ error: '逾時（6 分鐘）' }); } }, 360000);
+  });
+}
+function table(results) {
+  const cols = results.map((x) => x.name);
+  let h = '<table><thead><tr><th>段落</th>' + cols.map((c) => `<th colspan="4">${c}</th>`).join('') + '</tr><tr><th></th>' + cols.map(() => '<th>FPS</th><th>&gt;33ms</th><th>&gt;50ms</th><th>最長 ms</th>').join('') + '</tr></thead><tbody>';
+  for (const k of Object.keys(PH)) {
+    h += `<tr><td>${PH[k]}</td>`;
+    for (const x of results) { const p = (x.r.phases || []).find((q) => q.phase === k); h += p ? `<td>${p.fps}</td><td class="${p.over33 ? 'bad' : 'good'}">${p.over33}</td><td class="${p.over50 ? 'bad' : 'good'}">${p.over50}</td><td>${p.max}</td>` : '<td colspan="4">—</td>'; }
+    h += '</tr>';
+  }
+  h += '<tr><td>按 B 的停頓</td>' + results.map((x) => `<td colspan="4">${x.r.bPress ? `${x.r.bPress.stallMs} ms（最長一格 ${x.r.bPress.worstFrameMs} ms）` : '—'}</td>`).join('') + '</tr>';
+  h += '<tr><td>GPU 每格（平均，C 段）</td>' + results.map((x) => { const p = (x.r.phases || []).find((q) => q.phase === 'C'); return `<td colspan="4">${p && p.gpuMs != null ? p.gpuMs + ' ms' : '—'}</td>`; }).join('') + '</tr>';
+  return h + '</tbody></table>';
+}
+function text(results) {
+  const lines = [];
+  for (const x of results) {
+    const r = x.r; lines.push(`== ${x.name}  ${r.build || ''}  ${r.quality || ''}  ${r.backend || ''}  GPU：${r.gpu || ''}  畫布 ${r.canvas || ''}  DPR ${r.dpr || ''}`);
+    if (r.error) { lines.push('  ' + r.error); continue; }
+    lines.push(`  按 B 的停頓 ${r.bPress.stallMs} ms（最長一格 ${r.bPress.worstFrameMs} ms）`);
+    for (const p of r.phases) lines.push(`  ${p.phase.padEnd(6)} ${String(p.fps).padStart(5)} FPS  p50 ${p.p50}  p95 ${p.p95}  最長 ${p.max}  >33 ${p.over33}  >50 ${p.over50}  主執行緒p95 ${p.cpuP95}  GPU ${p.gpuMs ?? '—'}`);
+    if (r.qualitySteps && r.qualitySteps.length) lines.push('  自動畫質：' + r.qualitySteps.map((s) => `${s.from}→${s.to}`).join('，'));
+  }
+  return lines.join('\n') + '\n\n' + JSON.stringify(results.map((x) => ({ name: x.name, ...x.r })));
+}
+$('go').onclick = async () => {
+  $('go').disabled = true; const results = [];
+  for (const r of RUNS) { if (!$(r.id).checked) continue; results.push({ name: r.name, r: await runOne(r) }); }
+  $('frame').style.display = 'none'; $('frame').src = 'about:blank'; $('status').style.display = 'none';
+  const intel = results.some((x) => /intel/i.test(x.r.gpu || ''));
+  const t = text(results);
+  $('out').innerHTML = (intel ? '<div class="box warn"><b>注意：這次瀏覽器用的是 Intel 內建顯示晶片，不是 RTX 4060。</b><br>請到 Windows「設定 → 系統 → 顯示器 → 圖形」，把 Chrome（或 Edge）設為「高效能」，關掉瀏覽器重開後再測一次。</div>' : '')
+    + `<div class="box"><b>結果</b>　<small>${results[0] && results[0].r.gpu ? 'GPU：' + results[0].r.gpu + '　畫布 ' + results[0].r.canvas + '　DPR ' + results[0].r.dpr : ''}</small>${table(results)}<p><button id="copy">複製結果</button> <small>貼回對話即可</small></p><pre id="raw"></pre></div>`;
+  $('raw').textContent = t;
+  $('copy').onclick = () => navigator.clipboard.writeText(t).then(() => { $('copy').textContent = '已複製'; }, () => { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents($('raw')); s.removeAllRanges(); s.addRange(rg); $('copy').textContent = '已選取，請按 Ctrl+C'; });
+  $('go').disabled = false;
+};
+</script>
+</body>
+</html>

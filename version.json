@@ -1,8 +1,8 @@
 {
- "build": "fa9f61f 2026-11-27 10:02Z",
- "commit": "fa9f61f",
- "branch": "feature/kumamoto-kc-oni-samurai",
- "packed": "2026-11-27T10:09:20.690Z",
- "files": 28,
- "bytes": 73576143
+ "build": "077cbbd 2026-11-27 15:54Z",
+ "commit": "077cbbd",
+ "branch": "feature/kumamoto-kc-perf-01",
+ "packed": "2026-11-27T15:54:29.758Z",
+ "files": 31,
+ "bytes": 76581351
 }
